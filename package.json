@@ -1,2 +1,2 @@
 { "name": "onboarding-test", "version": "0.1.0", "private": true, "type": "module",
-  "scripts": { "lint": "node --check src/math.js && node --check test/math.test.js", "test": "node --test test/" } }
+  "scripts": { "lint": "node --check src/math.js && node --check test/math.test.js", "test": "node --test" } }
