@@ -5,22 +5,39 @@ on:
     branches: [main]
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    needs: [turnstile]
+    if: ${{ !cancelled() && !contains(fromJSON(needs.turnstile.outputs.skip || '[]'), 'lint') }}
+    runs-on: ${{ fromJSON(needs.turnstile.outputs.runner || '{}')['lint'] || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "22" }
+        with: {node-version: "22"}
       - run: npm run lint
   test:
-    runs-on: ubuntu-latest
+    needs: [turnstile]
+    if: ${{ !cancelled() && !contains(fromJSON(needs.turnstile.outputs.skip || '[]'), 'test') }}
+    runs-on: ${{ fromJSON(needs.turnstile.outputs.runner || '{}')['test'] || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "22" }
+        with: {node-version: "22"}
       - run: npm test
   build:
-    runs-on: ubuntu-latest
-    needs: [lint]
+    runs-on: ${{ fromJSON(needs.turnstile.outputs.runner || '{}')['build'] || 'ubuntu-latest' }}
+    needs: [turnstile, lint]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && !contains(fromJSON(needs.turnstile.outputs.skip || '[]'), 'build') }}
     steps:
       - uses: actions/checkout@v4
       - run: echo "build ok"
+  turnstile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    if: github.event_name == 'pull_request'
+    permissions:
+      id-token: write
+    outputs:
+      skip: ${{ steps.t.outputs.skip }}
+      runner: ${{ steps.t.outputs.runner }}
+    steps:
+      - id: t
+        uses: withturnstile/ci@v1
